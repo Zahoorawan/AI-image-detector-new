@@ -147,8 +147,12 @@ def _shard_files(source: Source, split: str) -> list[str]:
 
 
 def iter_source(name: str, split: str, seed: int = 0, num_shards: int = 12,
-                shuffle_buffer: int = 2000) -> Iterator[dict]:
-    """Yield raw rows of a source, mixed across shards so generators are interleaved."""
+                shuffle_buffer: int = 200) -> Iterator[dict]:
+    """Yield raw rows of a source, mixed across shards so generators are interleaved.
+
+    The shuffle buffer is kept small because each row holds a full image; a large buffer
+    of big images overflows Arrow's 2 GB array limit.
+    """
     from datasets import interleave_datasets, load_dataset
 
     source = SOURCES[name]
@@ -186,6 +190,11 @@ def iter_source(name: str, split: str, seed: int = 0, num_shards: int = 12,
         ds = interleave_datasets(streams, stopping_strategy="all_exhausted")
     else:
         ds = load_dataset(source.repo, source.config, split=split, streaming=True)
+    try:  # keep raw bytes; decode only the images we keep (much faster)
+        from datasets import Image as HFImage
+        ds = ds.cast_column(source.image_col, HFImage(decode=False))
+    except Exception:
+        pass
     ds = ds.shuffle(seed=seed, buffer_size=shuffle_buffer)
     yield from ds
 

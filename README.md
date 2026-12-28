@@ -50,25 +50,57 @@ modes:
 - **Fine-tune** (stronger): starts from the probe and trains the last 4 CLIP transformer
   blocks end to end with augmentation.
 
-**4. Honest testing.** Test images come from each dataset's own test split. Some
-generators (Midjourney 7, GPT-image-1.5, Imagen 4, Flux.2, Ideogram 3, Qwen-Image,
-GenImage's Midjourney and BigGAN) are kept out of training, so results show how the detector
-does on generators it has never seen. Every test is repeated on JPEG-compressed (quality 75
-and 50) and half-size copies, and on Reddit images from OpenFake's in-the-wild set.
+**4. Honest testing.** Test images come from each dataset's own test split, never from
+training data. OpenFake's test split uses newer generators than its train split (GPT-image-1.5
+and 2, Midjourney 7, Nano Banana Pro, Seedream 5, Sora 2, Veo 3, Recraft, Z-Image and more)
+and different real photos (DOCCI and ImageNet instead of LAION and Pexels), so every OpenFake
+test result is on generators the detector never saw. From Tiny-GenImage, Midjourney v5 and
+BigGAN are also kept out of training. The OpenFake test is repeated on JPEG-compressed
+(quality 75 and 50) and half-size copies, and the detector is also tested on real and AI
+images posted to Reddit.
 
 ## Results
 
-> **Not trained yet.** The numbers below will come from the first full run of the Colab
-> notebook. No figures are filled in until they are measured.
+First version: the **linear probe** in `checkpoints/probe/`, trained on 5,077 images
+(77 generators plus real photos) sampled from OpenFake's train split and Tiny-GenImage,
+with frozen CLIP ViT-L/14 features computed on a CPU. Threshold 0.5 throughout.
 
-| Model | Test set | Balanced accuracy | AUC | Unseen generators (balanced acc.) | JPEG 50 (balanced acc.) |
-|---|---|---:|---:|---:|---:|
-| Linear probe | OpenFake test | — | — | — | — |
-| Linear probe | Tiny-GenImage validation | — | — | — | — |
-| Linear probe | Reddit (in the wild) | — | — | — | — |
-| Fine-tuned | OpenFake test | — | — | — | — |
+| Test set | Images | Balanced accuracy | Real photos correct | AI images caught | ROC AUC |
+|---|---:|---:|---:|---:|---:|
+| OpenFake test: 20 newer generators, all unseen | 1,715 | **82.9%** | 83.1% | 82.8% | 0.904 |
+| Tiny-GenImage validation (GenImage generators) | 840 | 81.2% | 89.5% | 72.9% | 0.902 |
+| OpenFake Reddit: images posted online, unseen | 800 | 82.5% | 76.2% | 88.8% | 0.916 |
 
-`detector.evaluate` writes a full `results.md` per run, with per-generator accuracy.
+**Holding up after sharing** (OpenFake test, balanced accuracy): clean 82.9%, JPEG quality 75
+84.4%, JPEG quality 50 82.8%, half size 80.8%. Compression barely changes the result, which
+suggests the model is not relying on file format.
+
+**By generator** (OpenFake test, share of AI images caught): Veo 3 97.5%, Seedream 5 97.5%,
+Nano Banana Pro 97.1%, GPT-image-2 92.5%, Sora 2 87.5%, GPT-image-1.5 87.5%,
+Midjourney 7 60.0%, Recraft v3 40.0%. Full tables:
+[OpenFake test](results/openfake_test.md), [Tiny-GenImage](results/tiny_genimage_validation.md),
+[Reddit](results/openfake_reddit_test.md).
+
+What this shows: a small linear layer on CLIP features already catches most images from
+generators it never saw, including 2025 models. Its weak spots are Midjourney 7, Recraft v3
+and real photos from DOCCI (69.5% correct). The fine-tuning script, more training images and a
+GPU run (see the Colab notebook) are the next steps to raise these numbers.
+
+How these numbers were made:
+
+```bash
+python -m detector.prepare_data --source openfake --split train --per-generator 60 --n-real 1800 \
+    --max-scan 14000 --num-shards 4 --out data --manifest data/train_openfake.csv
+python -m detector.prepare_data --source tiny-genimage --split train --per-generator 120 \
+    --n-real 840 --out data --manifest data/train_tiny.csv
+python -m detector.features --manifest data/train_openfake.csv data/train_tiny.csv \
+    --aug-copies 1 --out features/train.npz
+python -m detector.train_probe --features features/train.npz --out checkpoints/probe
+# test sets: openfake --split test (40 per generator, 1000 real),
+# tiny-genimage --split validation (60 per generator, 420 real),
+# openfake-reddit --split test (400 real, 400 AI)
+python -m detector.evaluate --checkpoint checkpoints/probe --manifest data/test_openfake.csv --out results/openfake
+```
 
 ## Quick start
 
@@ -107,11 +139,19 @@ python -m detector.predict --checkpoint checkpoints/probe my_photo.jpg some_fold
 You can also train on your own folders: `detector.data.manifest_from_folders(real_dir, fake_dir)`
 builds a manifest from a `REAL/` and `FAKE/` folder, like the layout v1 used.
 
+### Check your own images now
+
+The trained probe is included in the repo (6 KB; CLIP downloads on first use):
+
+```bash
+python -m detector.predict --checkpoint checkpoints/probe my_photo.jpg some_folder/
+```
+
 ### Web demo
 
 ```bash
 pip install gradio
-CHECKPOINT_DIR=checkpoints/probe python app/app.py
+python app/app.py          # uses checkpoints/probe by default
 ```
 
 `app/README.md` explains how to put the demo on a free Hugging Face Space, and the last
@@ -141,6 +181,8 @@ detector/
   evaluate.py        CLI: per-generator, seen vs unseen, robustness
   predict.py         CLI: check your own images
   metrics.py         accuracy, AUC, tables
+checkpoints/probe/   the trained first version (linear probe)
+results/             measured results tables
 app/                 Gradio demo for a Hugging Face Space
 notebooks/           Colab training notebook
 tests/               offline smoke tests
@@ -150,8 +192,8 @@ tests/               offline smoke tests
 
 - No detector is proof. Heavily edited images, screenshots of images, and brand-new
   generators can fool it, and very small or very compressed images carry little signal.
-- The training sample is a slice of OpenFake, not all 3.4 TB, so some generators get only a
-  few hundred examples.
+- The training sample is a small slice of OpenFake (about 4,200 of its 2.3 million training
+  images), so many generators have only a few dozen examples. More data should help most.
 - Real photos in the data come mostly from LAION, Pexels, DOCCI and ImageNet. Photos that
   look very different (medical scans, scanned documents) may be misjudged.
 

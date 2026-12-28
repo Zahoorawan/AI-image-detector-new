@@ -7,8 +7,12 @@ data/
 features/
 checkpoints/*
 !checkpoints/README.md
+!checkpoints/probe/
 results/*/
 *.npz
 *.pth
 *.pt
 .env
+
+# The small trained probe is kept in the repo
+!checkpoints/probe/detector.pt

@@ -30,11 +30,16 @@ def binary_metrics(labels, probs, threshold: float = 0.5) -> dict:
 
 def per_generator(labels, probs, generators, threshold: float = 0.5) -> dict:
     """Share of images classified correctly, for each generator (and each real source)."""
-    groups = defaultdict(list)
-    for i, g in enumerate(generators):
-        groups[g].append(i)
     labels = np.asarray(labels)
     probs = np.asarray(probs)
+    by_name = defaultdict(set)
+    for g, y in zip(generators, labels):
+        by_name[g].add(int(y))
+    groups = defaultdict(list)
+    for i, (g, y) in enumerate(zip(generators, labels)):
+        # Some sources (e.g. Reddit) use one name for both real and fake images.
+        key = g if len(by_name[g]) == 1 else f"{g} ({'real' if y == LABEL_REAL else 'fake'})"
+        groups[key].append(i)
     out = {}
     for g, idx in sorted(groups.items()):
         y, p = labels[idx], probs[idx]
@@ -66,6 +71,7 @@ def markdown_table(per_gen: dict, holdout: list[str]) -> str:
     for g, m in sorted(per_gen.items(), key=lambda kv: (kv[1]["label"], kv[0].lower())):
         kind = m["label"]
         if kind == "fake":
-            kind = "fake, unseen" if g.lower() in held else "fake, seen"
+            base = g[:-len(" (fake)")] if g.endswith(" (fake)") else g
+            kind = "fake, unseen" if base.lower() in held else "fake, seen"
         lines.append(f"| {g} | {kind} | {m['n']} | {m['accuracy'] * 100:.1f}% |")
     return "\n".join(lines)

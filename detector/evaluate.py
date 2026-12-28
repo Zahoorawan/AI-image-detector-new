@@ -23,7 +23,7 @@ from torchvision import transforms as T
 from .augment import eval_transform, jpeg_compress
 from .data import ManifestDataset, read_manifest, summarize
 from .metrics import binary_metrics, markdown_table, per_generator, seen_vs_unseen
-from .model import load_detector, pick_device
+from .model import autocast, load_detector, pick_device
 
 
 def degraded_transform(kind: str):
@@ -45,7 +45,7 @@ def run(model, rows, transform, device, batch_size=64, workers=2):
                         num_workers=workers)
     probs = []
     for x, _ in loader:
-        with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
+        with autocast(device):
             logits = model(x.to(device))
         probs.append(torch.sigmoid(logits.float()).cpu().numpy())
     return np.concatenate(probs) if probs else np.zeros(0)

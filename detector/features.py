@@ -16,7 +16,7 @@ from tqdm import tqdm
 from .augment import eval_transform, train_transform
 from .config import DEFAULT_BACKBONE
 from .data import ManifestDataset, read_manifest
-from .model import Detector, load_clip_vision, pick_device
+from .model import Detector, autocast, load_clip_vision, pick_device
 
 
 @torch.no_grad()
@@ -25,10 +25,9 @@ def extract(model: Detector, rows, transform, device: str, batch_size: int = 64,
     loader = DataLoader(ManifestDataset(rows, transform), batch_size=batch_size,
                         shuffle=False, num_workers=workers)
     model.eval().to(device)
-    use_amp = device == "cuda"
     out = []
     for x, _ in tqdm(loader, desc="features"):
-        with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
+        with autocast(device):
             f = model.features(x.to(device))
         out.append(f.float().cpu().numpy())
     return np.concatenate(out) if out else np.zeros((0, model.feature_dim), np.float32)

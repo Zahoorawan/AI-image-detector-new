@@ -60,7 +60,7 @@ def main(argv=None):
     ap.add_argument("--holdout", nargs="*", default=DEFAULT_HOLDOUT,
                     help="Generators to keep out of training (tested later as 'unseen')")
     ap.add_argument("--val-fraction", type=float, default=0.1)
-    ap.add_argument("--C", nargs="*", type=float, default=[0.01, 0.03, 0.1, 0.3, 1.0, 3.0])
+    ap.add_argument("--C", nargs="*", type=float, default=[0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0])
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
 

@@ -23,7 +23,7 @@ from .augment import eval_transform, train_transform
 from .config import DEFAULT_BACKBONE, DEFAULT_HOLDOUT, LABEL_FAKE
 from .data import ManifestDataset, read_manifest, split_holdout, summarize
 from .metrics import binary_metrics
-from .model import Detector, load_clip_vision, load_detector, pick_device
+from .model import Detector, autocast, load_clip_vision, load_detector, pick_device
 
 
 @torch.no_grad()
@@ -31,7 +31,7 @@ def predict_probs(model, loader, device):
     model.eval()
     probs, labels = [], []
     for x, y in loader:
-        with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
+        with autocast(device):
             logits = model(x.to(device))
         probs.append(torch.sigmoid(logits.float()).cpu().numpy())
         labels.append(y.numpy())

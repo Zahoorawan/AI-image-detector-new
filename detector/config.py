@@ -14,17 +14,14 @@ CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
 
 IMAGE_SIZE = 224
 
-# Generators kept OUT of training by default, so the evaluation can report how the
-# detector does on generators it has never seen. Names are matched case-insensitively
-# against the dataset's generator column; a warning is printed for any not found.
+# Generators kept OUT of training, so the evaluation can report how the detector does
+# on generators it has never seen. Names are matched case-insensitively against the
+# dataset's generator column.
+# OpenFake's own test split already uses newer generators than its train split
+# (e.g. GPT-image-1.5/2, Midjourney 7, Nano Banana Pro, Sora 2, Veo 3), so every OpenFake
+# test generator is unseen anyway. From Tiny-GenImage we also hold out:
 DEFAULT_HOLDOUT = [
-    "midjourney-7",
-    "gpt-image-1.5",
-    "imagen-4",
-    "flux.2-dev",
-    "ideogram-3.0",
-    "qwen-image",
-    "Midjourney",  # Tiny-GenImage spelling
+    "Midjourney",  # Midjourney v5
     "BigGAN",      # a GAN, very different from diffusion models
 ]
 

@@ -125,6 +125,15 @@ def _match_key_layout(state: dict, model_keys: set) -> dict:
     return out
 
 
+def autocast(device: str):
+    """Mixed precision: float16 on CUDA, bfloat16 on CPU (about 3x faster for CLIP)."""
+    if device == "cuda":
+        return torch.autocast("cuda", dtype=torch.float16)
+    if device == "cpu":
+        return torch.autocast("cpu", dtype=torch.bfloat16)
+    return torch.autocast("cpu", enabled=False)
+
+
 def pick_device() -> str:
     if torch.cuda.is_available():
         return "cuda"
