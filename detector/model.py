@@ -15,6 +15,8 @@ def load_clip_vision(backbone: str = DEFAULT_BACKBONE, config=None):
     """Load CLIP's vision tower. Pass a CLIPVisionConfig to build a random tiny model
     (used by the offline tests)."""
     from transformers import CLIPVisionConfig, CLIPVisionModel
+    from transformers.utils import logging as hf_logging
+    hf_logging.set_verbosity_error()  # hides the harmless "text_model weights unused" table
     if config is None and backbone == "tiny-random":
         # Small random encoder for tests: no download needed.
         config = CLIPVisionConfig(hidden_size=32, intermediate_size=64, num_hidden_layers=2,

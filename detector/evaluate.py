@@ -16,11 +16,10 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import Image
 from torch.utils.data import DataLoader
 from torchvision import transforms as T
 
-from .augment import eval_transform, jpeg_compress
+from .augment import HalfSize, JpegCompress, eval_transform
 from .data import ManifestDataset, read_manifest, summarize
 from .metrics import binary_metrics, markdown_table, per_generator, seen_vs_unseen
 from .model import autocast, load_detector, pick_device
@@ -31,11 +30,9 @@ def degraded_transform(kind: str):
     if kind == "clean":
         return base
     if kind.startswith("jpeg"):
-        q = int(kind[4:])
-        return T.Compose([T.Lambda(lambda im: jpeg_compress(im, q)), base])
+        return T.Compose([JpegCompress(int(kind[4:])), base])
     if kind == "half_size":
-        return T.Compose([T.Lambda(lambda im: im.convert("RGB").resize(
-            (max(1, im.width // 2), max(1, im.height // 2)), Image.BICUBIC)), base])
+        return T.Compose([HalfSize(), base])
     raise ValueError(kind)
 
 

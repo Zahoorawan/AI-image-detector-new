@@ -56,6 +56,28 @@ class RandomDegrade:
         return img
 
 
+class ToRGB:
+    """Picklable (unlike a lambda), so data loading works with worker processes on
+    Windows and macOS."""
+
+    def __call__(self, img):
+        return img.convert("RGB")
+
+
+class JpegCompress:
+    def __init__(self, quality: int):
+        self.quality = quality
+
+    def __call__(self, img):
+        return jpeg_compress(img, self.quality)
+
+
+class HalfSize:
+    def __call__(self, img):
+        img = img.convert("RGB")
+        return img.resize((max(1, img.width // 2), max(1, img.height // 2)), Image.BICUBIC)
+
+
 class ResizeShortSide:
     def __init__(self, size: int):
         self.size = size
@@ -79,7 +101,7 @@ def _normalize():
 
 
 def train_transform(degrade: bool = True):
-    steps = [T.Lambda(lambda im: im.convert("RGB"))]
+    steps = [ToRGB()]
     if degrade:
         steps.append(RandomDegrade())
     steps += [
@@ -93,7 +115,7 @@ def train_transform(degrade: bool = True):
 
 def eval_transform():
     return T.Compose([
-        T.Lambda(lambda im: im.convert("RGB")),
+        ToRGB(),
         ResizeShortSide(256),
         T.CenterCrop(IMAGE_SIZE),
         _normalize(),

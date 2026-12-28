@@ -124,6 +124,34 @@ python -m detector.evaluate --checkpoint checkpoints/probe --manifest data/test_
 
 ## Quick start
 
+### Run everything with one command (VS Code, Windows / macOS / Linux)
+
+You need [Python 3.10–3.13](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads).
+
+```bash
+git clone https://github.com/Zahoorawan/AI-image-detector-new.git
+cd AI-image-detector-new
+python run_all.py
+```
+
+On Windows you can also double-click `run.bat`; on macOS/Linux run `./run.sh`.
+
+`run_all.py` creates a `.venv`, installs the packages, downloads test images and the CLIP model
+from Hugging Face, evaluates the saved model with every metric and plot (saved to
+`results/report_quick/report.md`), then opens the web demo at http://127.0.0.1:7860.
+
+| Option | What it does |
+|---|---|
+| `--mode full` | also downloads training images and trains a new model (`checkpoints/probe_local`) |
+| `--no-app` | stop after the evaluation |
+| `--no-robustness` | skip the JPEG/resize tests (faster) |
+
+First run on a CPU laptop: about 5 minutes to install packages (~1 GB, mostly PyTorch),
+2–5 minutes to download the CLIP model (1.7 GB) and test images (a few GB, not kept in memory),
+then 10–30 minutes of scoring. `--mode full` adds about 1–2 hours. Later runs skip the
+install and downloads.
+
+
 ### Train on Google Colab (free GPU)
 
 Open `notebooks/train_colab.ipynb` with the badge above, pick a T4 GPU and run all cells.
@@ -189,6 +217,8 @@ They check that every step runs and connects; they say nothing about accuracy.
 ## Project structure
 
 ```
+run_all.py           one command for setup, data, training, evaluation and demo
+run.bat / run.sh     the same, for double-click on Windows / macOS / Linux
 detector/
   config.py          data sources, backbone, held-out generators
   data.py            sampling from Hugging Face, manifests, PyTorch dataset
@@ -199,6 +229,7 @@ detector/
   train_probe.py     CLI: linear probe (fast)
   train_finetune.py  CLI: fine-tune the last CLIP blocks (GPU)
   evaluate.py        CLI: per-generator, seen vs unseen, robustness
+  report.py          CLI: full report with precision/recall/F1, confusion matrices and plots
   predict.py         CLI: check your own images
   metrics.py         accuracy, AUC, tables
 checkpoints/probe/   the trained first version (linear probe)
