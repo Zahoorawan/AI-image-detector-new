@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+features/
+checkpoints/*
+!checkpoints/README.md
+results/*/
+*.npz
+*.pth
+*.pt
+.env

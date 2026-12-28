@@ -1,0 +1,8 @@
+torch
+torchvision
+transformers>=4.40
+huggingface_hub
+scikit-learn
+pillow
+numpy
+gradio
