@@ -9,6 +9,7 @@ checkpoints/*
 !checkpoints/README.md
 !checkpoints/probe/
 results/*/
+!results/figures/
 *.npz
 *.pth
 *.pt

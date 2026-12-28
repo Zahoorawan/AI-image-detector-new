@@ -71,6 +71,26 @@ with frozen CLIP ViT-L/14 features computed on a CPU. Threshold 0.5 throughout.
 | Tiny-GenImage validation (GenImage generators) | 840 | 81.2% | 89.5% | 72.9% | 0.902 |
 | OpenFake Reddit: images posted online, unseen | 800 | 82.5% | 76.2% | 88.8% | 0.916 |
 
+### Full evaluation: precision, recall, F1 and plots
+
+[`notebooks/evaluate_colab.ipynb`](notebooks/evaluate_colab.ipynb) runs the complete evaluation
+and is saved with its results, so you can read it on GitHub or open it in Colab with the button
+at its top. AI-generated is the positive class.
+
+| Test set | Accuracy | Precision | Recall | F1 | Specificity | ROC AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| OpenFake test (unseen generators) | 83.0% | 77.8% | 82.8% | 80.2% | 83.1% | 0.904 |
+| Tiny-GenImage validation | 81.2% | 87.4% | 72.9% | 79.5% | 89.5% | 0.902 |
+| OpenFake Reddit | 82.5% | 78.9% | 88.8% | 83.5% | 76.2% | 0.916 |
+| All three together (3,355 images) | 82.4% | 80.3% | 81.6% | 80.9% | 83.1% | 0.902 |
+
+![Confusion matrices](results/figures/confusion_matrices.png)
+![ROC and precision-recall curves](results/figures/roc_pr_curves.png)
+![Accuracy per generator](results/figures/per_generator.png)
+
+More plots (score distributions, threshold sweep, calibration, robustness) are in
+[`results/figures/`](results/figures), and the numbers are in `results/*.csv`.
+
 **Holding up after sharing** (OpenFake test, balanced accuracy): clean 82.9%, JPEG quality 75
 84.4%, JPEG quality 50 82.8%, half size 80.8%. Compression barely changes the result, which
 suggests the model is not relying on file format.
@@ -184,7 +204,7 @@ detector/
 checkpoints/probe/   the trained first version (linear probe)
 results/             measured results tables
 app/                 Gradio demo for a Hugging Face Space
-notebooks/           Colab training notebook
+notebooks/           Colab notebooks: training, and full evaluation with plots
 tests/               offline smoke tests
 ```
 
